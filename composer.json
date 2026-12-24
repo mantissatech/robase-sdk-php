@@ -3,7 +3,7 @@
     "description": "Official PHP client for the Robase SMS OTP and transactional SMS API",
     "type": "library",
     "license": "MIT",
-    "keywords": ["robase", "sms", "otp", "2fa", "verification", "transactional-sms", "africa"],
+    "keywords": ["robase", "sms", "otp", "2fa", "verification", "transactional-sms", "sms-otp", "otp-api", "sms-api", "nigeria", "ghana", "kenya", "south-africa", "africa"],
     "homepage": "https://robase.dev",
     "support": {
         "issues": "https://github.com/mantissatech/robase-sdk-php/issues",

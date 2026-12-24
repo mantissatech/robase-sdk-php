@@ -20,6 +20,10 @@ final class Message
         public readonly MessageStatus $status,
         public readonly ?array $metadata,
         public readonly ?DateTimeImmutable $createdAt,
+        public readonly ?string $class = null,
+        public readonly ?string $campaignId = null,
+        public readonly bool $redirected = false,
+        public readonly ?DateTimeImmutable $sendAt = null,
     ) {
     }
 
@@ -35,6 +39,10 @@ final class Message
             status: Hydrate::messageStatus($data, 'status'),
             metadata: Hydrate::map($data, 'metadata'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
+            class: Hydrate::nullableString($data, 'class'),
+            campaignId: Hydrate::nullableString($data, 'campaign_id'),
+            redirected: Hydrate::bool($data, 'redirected'),
+            sendAt: Hydrate::dateTime($data, 'send_at'),
         );
     }
 }

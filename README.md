@@ -101,6 +101,8 @@ try {
 |---|---|
 | `$robase->sms->send($phoneNumber, $message, $metadata, $options)` | `POST /v1/sms/send` |
 | `$robase->sms->get($id, $options)` | `GET /v1/sms/{id}` |
+| `$robase->sms->sendBatch($phoneNumbers, $message, ...)` | `POST /v1/sms/send` |
+| `$robase->sms->getBatch($batchId, $options)` | `GET /v1/sms/batches/{id}` |
 
 ```php
 $msg = $robase->sms->send(
@@ -113,6 +115,44 @@ $msg = $robase->sms->send(
 `send` returns as soon as the message is queued and charged — the status is
 always `pending`. Subscribe to the `sms.delivered` / `sms.failed` webhooks, or
 poll `sms->get()`, to learn the outcome.
+
+#### Marketing SMS
+
+Set the type for an offer, a greeting or a newsletter. Robase sends it as a
+campaign on a promotional sender. The status is `scheduled` when the SMS waits
+for sending hours, and `sendAt` gives the time.
+
+```php
+use Robase\Sms;
+
+$msg = $robase->sms->send(
+    phoneNumber: '+2348012345678',
+    message: 'Merry Christmas from Mavi School.',
+    type: Sms::TYPE_MARKETING,
+    campaign: 'christmas-2026',   // optional name
+);
+```
+
+If the workspace has the redirect setting on, Robase can send marketing text
+from a transactional request as a campaign. The result then has
+`redirected` set to true. Pass `redirect: false` to refuse that.
+
+#### Many numbers
+
+```php
+$accepted = $robase->sms->sendBatch(
+    phoneNumbers: ['+2348012345678', '+2348012345679'],   // ≤1,000 numbers
+    message: 'Your order #12345 has shipped.',
+);
+
+$batch = $robase->sms->getBatch($accepted->batchId);
+foreach ($batch->results as $result) {
+    echo $result->phoneNumber, ' ', $result->status, PHP_EOL;
+}
+```
+
+Each number becomes one SMS with its own ID, price and webhooks. The
+`sms.batch.completed` webhook fires when all numbers have a result.
 
 ## Errors
 
@@ -192,7 +232,8 @@ http_response_code(200);
 ```
 
 Events: `otp.sent`, `otp.delivered`, `otp.verified`, `otp.expired`, `otp.failed`,
-`sms.sent`, `sms.delivered`, `sms.failed`, `credit_balance.low`,
+`sms.sent`, `sms.delivered`, `sms.failed`, `sms.blocked`, `sms.batch.completed`,
+`sms.batch.held`, `credit_balance.low`,
 `credit_balance.exhausted`, `credit_balance.topped_up`.
 
 ## Countries and guides

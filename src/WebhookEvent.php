@@ -16,6 +16,9 @@ enum WebhookEvent: string
     case SmsSent = 'sms.sent';
     case SmsDelivered = 'sms.delivered';
     case SmsFailed = 'sms.failed';
+    case SmsBlocked = 'sms.blocked';
+    case SmsBatchCompleted = 'sms.batch.completed';
+    case SmsBatchHeld = 'sms.batch.held';
 
     case CreditLow = 'credit_balance.low';
     case CreditExhausted = 'credit_balance.exhausted';

@@ -54,6 +54,14 @@ final class WebhookTest extends TestCase
         self::assertFalse(Webhook::verify('{}', '', self::SECRET));
     }
 
+    /** An unset secret must not verify a forged signature. */
+    public function testVerifyRejectsAnEmptySecret(): void
+    {
+        $body = '{"event":"otp.sent","timestamp":"2026-07-22T10:00:00Z","data":{}}';
+
+        self::assertFalse(Webhook::verify($body, hash_hmac('sha256', $body, ''), ''));
+    }
+
     public function testParseReturnsAnOtpEvent(): void
     {
         $body = json_encode([

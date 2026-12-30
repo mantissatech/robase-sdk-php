@@ -41,7 +41,8 @@ final class Webhook
      */
     public static function verify(string $payload, ?string $signature, string $secret): bool
     {
-        if ($signature === null || $signature === '') {
+        // An HMAC under an empty key is one anybody can compute.
+        if ($signature === null || $signature === '' || $secret === '') {
             return false;
         }
 
@@ -103,6 +104,8 @@ final class Webhook
         /** @var array<string, mixed> $data */
         $data = is_array($decoded['data'] ?? null) ? $decoded['data'] : [];
 
-        return new WebhookPayload($event, $timestamp, $data);
+        $mode = is_string($decoded['mode'] ?? null) ? $decoded['mode'] : null;
+
+        return new WebhookPayload($event, $timestamp, $data, $mode);
     }
 }

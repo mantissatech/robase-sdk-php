@@ -26,6 +26,8 @@ final class SendOtpResult
         /** When the code stops being verifiable. */
         public readonly ?DateTimeImmutable $expiresAt,
         public readonly ?DateTimeImmutable $createdAt,
+        /** The code. Set only for a test key: no phone gets a test code. */
+        public readonly ?string $sandboxCode = null,
     ) {
     }
 
@@ -41,6 +43,7 @@ final class SendOtpResult
             codeLength: Hydrate::int($data, 'code_length'),
             expiresAt: Hydrate::dateTime($data, 'expires_at'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
+            sandboxCode: Hydrate::nullableString(Hydrate::map($data, 'sandbox') ?? [], 'code'),
         );
     }
 }

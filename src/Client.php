@@ -11,6 +11,7 @@ use Robase\Exception\InsufficientCreditsException;
 use Robase\Exception\NotFoundException;
 use Robase\Exception\RateLimitException;
 use Robase\Exception\RobaseException;
+use Robase\Exception\SenderIdException;
 use Robase\Exception\ServerException;
 use Robase\Exception\SpamDetectedException;
 use Robase\Exception\ValidationException;
@@ -29,7 +30,7 @@ use Robase\Http\Transport;
 final class Client
 {
     /** SDK version, reported in the User-Agent. */
-    public const VERSION = '1.1.0';
+    public const VERSION = '1.2.0';
 
     /** Prefix of a sandbox key. */
     private const TEST_KEY_PREFIX = 'robe_test_';
@@ -44,6 +45,9 @@ final class Client
 
     /** The /v1/sms endpoints. */
     public readonly Sms $sms;
+
+    /** The /v1/sender-ids endpoint. */
+    public readonly SenderIds $senderIds;
 
     /** The /v1/sandbox endpoints. Test keys only. */
     public readonly Sandbox $sandbox;
@@ -97,6 +101,7 @@ final class Client
 
         $this->otp = new Otp($this);
         $this->sms = new Sms($this);
+        $this->senderIds = new SenderIds($this);
         $this->sandbox = new Sandbox($this);
         $this->requests = new Requests($this);
         $this->events = new Events($this);
@@ -285,6 +290,7 @@ final class Client
             $status === 402 => InsufficientCreditsException::class,
             $status === 404 => NotFoundException::class,
             $status === 409 => ConflictException::class,
+            $status === 422 && str_starts_with($type, 'sender_id_') => SenderIdException::class,
             $status === 429 => RateLimitException::class,
             $status >= 500 => ServerException::class,
             default => RobaseException::class,

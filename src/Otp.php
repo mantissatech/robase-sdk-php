@@ -30,6 +30,7 @@ final class Otp
      * @param array<string, mixed>|null $metadata    Arbitrary data stored with the OTP.
      * @param array<string, mixed>      $options     Per-call overrides; see {@see Client::request()}.
      * @param string|null               $code        Optional 4 to 8 digit code. Null lets Robase generate one.
+     * @param string|null               $senderId    One of your approved sender IDs. Null uses the workspace default.
      *
      * @throws RobaseException
      */
@@ -40,6 +41,7 @@ final class Otp
         ?array $metadata = null,
         array $options = [],
         ?string $code = null,
+        ?string $senderId = null,
     ): SendOtpResult {
         if ($phoneNumber === '') {
             throw new ValidationException('validation_error', 'phone_number is required');
@@ -59,6 +61,9 @@ final class Otp
         }
         if ($code !== null) {
             $body['code'] = $code;
+        }
+        if ($senderId !== null && $senderId !== '') {
+            $body['sender_id'] = $senderId;
         }
 
         return SendOtpResult::fromArray($this->client->request('POST', '/v1/otp/send', $body, $options));

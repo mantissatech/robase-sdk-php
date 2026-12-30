@@ -114,6 +114,31 @@ $msg = $robase->sms->send(
 always `pending`. Subscribe to the `sms.delivered` / `sms.failed` webhooks, or
 poll `sms->get()`, to learn the outcome.
 
+### Sender IDs
+
+| Method | Endpoint |
+|---|---|
+| `$client->senderIds->list()` | `GET /v1/sender-ids` |
+
+With more than one approved sender ID, pass `senderId` to choose one for a
+request. Without it, the workspace default is used.
+
+```php
+$names = $client->senderIds->list();
+
+$message = $client->sms->send(
+    '+2348012345678',
+    'Your order #12345 has shipped.',
+    senderId: 'MAVIPAY',
+);
+$message->senderId; // the name that was used
+
+$client->otp->send('+2348012345678', senderId: 'MAVIPAY');
+```
+
+A name that is not approved for the country throws a `SenderIdException` with
+type `sender_id_not_approved`. Nothing is charged.
+
 ### Sandbox
 
 A test key starts with `robe_test_`. With a test key, no message reaches a phone
@@ -206,6 +231,7 @@ try {
 | `SpamDetectedException` | 403 | `spam_detected` |
 | `NotFoundException` | 404 | `otp_not_found`, `sms_not_found` |
 | `ConflictException` | 409 | `otp_expired`, `otp_already_verified`, `max_attempts_exceeded` |
+| `SenderIdException` | 422 | `sender_id_required`, `sender_id_not_approved`, `sender_id_network_pending` |
 | `RateLimitException` | 429 | `rate_limited` — see `getRetryAfter()` |
 | `ServerException` | 5xx | `internal_error` |
 | `ConnectionException` | — | network failure or timeout |

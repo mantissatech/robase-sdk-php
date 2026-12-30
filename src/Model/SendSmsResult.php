@@ -18,6 +18,8 @@ final class SendSmsResult
         /** Always pending here; it transitions asynchronously. */
         public readonly MessageStatus $status,
         public readonly ?DateTimeImmutable $createdAt,
+        /** The sender name on the first attempt. */
+        public readonly ?string $senderId = null,
     ) {
     }
 
@@ -31,6 +33,7 @@ final class SendSmsResult
             creditCost: Hydrate::int($data, 'credit_cost'),
             status: Hydrate::messageStatus($data, 'status'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
+            senderId: Hydrate::nullableString($data, 'sender_id'),
         );
     }
 }

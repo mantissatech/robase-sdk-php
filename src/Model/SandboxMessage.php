@@ -10,7 +10,7 @@ use DateTimeImmutable;
 final class SandboxMessage
 {
     /**
-     * @param string      $kind      "otp" or "sms".
+     * @param string      $kind      "otp", "sms" or "whatsapp".
      * @param string      $body      The full text, with the OTP code.
      * @param string      $outcome   The simulated result, for example "delivered".
      * @param string|null $messageId The OTP or SMS id that get() takes.

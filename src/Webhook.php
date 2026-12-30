@@ -104,6 +104,8 @@ final class Webhook
         /** @var array<string, mixed> $data */
         $data = is_array($decoded['data'] ?? null) ? $decoded['data'] : [];
 
-        return new WebhookPayload($event, $timestamp, $data);
+        $mode = is_string($decoded['mode'] ?? null) ? $decoded['mode'] : null;
+
+        return new WebhookPayload($event, $timestamp, $data, $mode);
     }
 }

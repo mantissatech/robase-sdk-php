@@ -20,7 +20,15 @@ final class WebhookPayload
         public readonly WebhookEvent $event,
         public readonly ?DateTimeImmutable $timestamp,
         public readonly array $data,
+        /** "test" for a sandbox event. Null on a live event. */
+        public readonly ?string $mode = null,
     ) {
+    }
+
+    /** True for an event from the sandbox. */
+    public function isTest(): bool
+    {
+        return $this->mode === 'test';
     }
 
     /** True for otp.* events. */

@@ -29,7 +29,10 @@ use Robase\Http\Transport;
 final class Client
 {
     /** SDK version, reported in the User-Agent. */
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
+
+    /** Prefix of a sandbox key. */
+    private const TEST_KEY_PREFIX = 'robe_test_';
 
     /** Production API endpoint. */
     public const DEFAULT_BASE_URL = 'https://api.robase.dev';
@@ -41,6 +44,15 @@ final class Client
 
     /** The /v1/sms endpoints. */
     public readonly Sms $sms;
+
+    /** The /v1/sandbox endpoints. Test keys only. */
+    public readonly Sandbox $sandbox;
+
+    /** The /v1/requests endpoints. */
+    public readonly Requests $requests;
+
+    /** The /v1/events endpoints. */
+    public readonly Events $events;
 
     private readonly string $baseUrl;
     private readonly Transport $transport;
@@ -85,6 +97,40 @@ final class Client
 
         $this->otp = new Otp($this);
         $this->sms = new Sms($this);
+        $this->sandbox = new Sandbox($this);
+        $this->requests = new Requests($this);
+        $this->events = new Events($this);
+    }
+
+    /**
+     * True for a sandbox key ("robe_test_"). A test key sends no real
+     * message and uses no real credit.
+     */
+    public function isTestMode(): bool
+    {
+        return str_starts_with($this->apiKey, self::TEST_KEY_PREFIX);
+    }
+
+    /**
+     * Builds a query string from the set values.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @internal
+     */
+    public static function query(array $params): string
+    {
+        $set = [];
+        foreach ($params as $key => $value) {
+            if ($value instanceof \DateTimeInterface) {
+                $value = $value->format(\DATE_RFC3339);
+            }
+            if ($value !== null && $value !== '') {
+                $set[$key] = $value;
+            }
+        }
+
+        return $set === [] ? '' : '?' . http_build_query($set, '', '&', \PHP_QUERY_RFC3986);
     }
 
     /**
@@ -99,7 +145,7 @@ final class Client
      *
      * @throws RobaseException
      *
-     * @internal Use the $otp and $sms resources.
+     * @internal Use the resources.
      */
     public function request(string $method, string $path, ?array $body = null, array $options = []): array
     {

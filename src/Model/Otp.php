@@ -30,6 +30,8 @@ final class Otp
         public readonly ?DateTimeImmutable $expiredAt,
         public readonly ?array $metadata,
         public readonly ?DateTimeImmutable $createdAt,
+        /** The sender name on the first attempt. */
+        public readonly ?string $senderId = null,
     ) {
     }
 
@@ -55,6 +57,7 @@ final class Otp
             expiredAt: Hydrate::dateTime($data, 'expired_at'),
             metadata: Hydrate::map($data, 'metadata'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
+            senderId: Hydrate::nullableString($data, 'sender_id'),
         );
     }
 

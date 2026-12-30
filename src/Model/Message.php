@@ -20,6 +20,8 @@ final class Message
         public readonly MessageStatus $status,
         public readonly ?array $metadata,
         public readonly ?DateTimeImmutable $createdAt,
+        /** The sender name on the first attempt. */
+        public readonly ?string $senderId = null,
     ) {
     }
 
@@ -35,6 +37,7 @@ final class Message
             status: Hydrate::messageStatus($data, 'status'),
             metadata: Hydrate::map($data, 'metadata'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
+            senderId: Hydrate::nullableString($data, 'sender_id'),
         );
     }
 }

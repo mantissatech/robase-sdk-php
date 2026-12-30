@@ -30,6 +30,7 @@ final class Sms
      *
      * @param array<string, mixed>|null $metadata Arbitrary data stored with the message.
      * @param array<string, mixed>      $options  Per-call overrides; see {@see Client::request()}.
+     * @param string|null               $senderId One of your approved sender IDs. Null uses the workspace default.
      *
      * @throws SpamDetectedException When anti-spam blocks the message; its detail
      *                               holds the score, category and reason.
@@ -40,6 +41,7 @@ final class Sms
         string $message,
         ?array $metadata = null,
         array $options = [],
+        ?string $senderId = null,
     ): SendSmsResult {
         if ($phoneNumber === '') {
             throw new ValidationException('validation_error', 'phone_number is required');
@@ -57,6 +59,9 @@ final class Sms
         $body = ['phone_number' => $phoneNumber, 'message' => $message];
         if ($metadata !== null) {
             $body['metadata'] = $metadata;
+        }
+        if ($senderId !== null && $senderId !== '') {
+            $body['sender_id'] = $senderId;
         }
 
         return SendSmsResult::fromArray($this->client->request('POST', '/v1/sms/send', $body, $options));

@@ -18,6 +18,8 @@ final class SendSmsResult
         /** Pending, or scheduled for a marketing SMS outside sending hours. */
         public readonly MessageStatus $status,
         public readonly ?DateTimeImmutable $createdAt,
+        /** The sender name on the first attempt. */
+        public readonly ?string $senderId = null,
         /** "promotional" on a marketing SMS. */
         public readonly ?string $class = null,
         /** The campaign a marketing SMS joined. */
@@ -39,6 +41,7 @@ final class SendSmsResult
             creditCost: Hydrate::int($data, 'credit_cost'),
             status: Hydrate::messageStatus($data, 'status'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
+            senderId: Hydrate::nullableString($data, 'sender_id'),
             class: Hydrate::nullableString($data, 'class'),
             campaignId: Hydrate::nullableString($data, 'campaign_id'),
             redirected: Hydrate::bool($data, 'redirected'),

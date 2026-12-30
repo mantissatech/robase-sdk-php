@@ -40,6 +40,7 @@ final class Sms
      *
      * @param array<string, mixed>|null $metadata Arbitrary data stored with the message.
      * @param array<string, mixed>      $options  Per-call overrides; see {@see Client::request()}.
+     * @param string|null               $senderId One of your approved sender IDs. Null uses the workspace default.
      * @param string|null               $type     TYPE_TRANSACTIONAL (default) or TYPE_MARKETING.
      * @param string|null               $campaign The campaign name of a marketing SMS.
      * @param bool|null                 $redirect False keeps marketing text out of a campaign.
@@ -53,6 +54,7 @@ final class Sms
         string $message,
         ?array $metadata = null,
         array $options = [],
+        ?string $senderId = null,
         ?string $type = null,
         ?string $campaign = null,
         ?bool $redirect = null,
@@ -71,7 +73,7 @@ final class Sms
         }
 
         $body = ['phone_number' => $phoneNumber, 'message' => $message]
-            + self::extras($metadata, $type, $campaign, $redirect);
+            + self::extras($metadata, $type, $campaign, $redirect, $senderId);
 
         return SendSmsResult::fromArray($this->client->request('POST', '/v1/sms/send', $body, $options));
     }
@@ -138,11 +140,19 @@ final class Sms
      *
      * @return array<string, mixed>
      */
-    private static function extras(?array $metadata, ?string $type, ?string $campaign, ?bool $redirect): array
-    {
+    private static function extras(
+        ?array $metadata,
+        ?string $type,
+        ?string $campaign,
+        ?bool $redirect,
+        ?string $senderId = null,
+    ): array {
         $body = [];
         if ($metadata !== null) {
             $body['metadata'] = $metadata;
+        }
+        if ($senderId !== null && $senderId !== '') {
+            $body['sender_id'] = $senderId;
         }
         if ($type !== null) {
             $body['type'] = $type;

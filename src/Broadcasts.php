@@ -85,6 +85,23 @@ final class Broadcasts
     }
 
     /**
+     * Sends the content to 1 to 3 addresses as normal emails.
+     *
+     * @param list<string>         $to
+     * @param array<string, mixed> $options
+     *
+     * @return list<string> The IDs of the test emails.
+     *
+     * @throws RobaseException
+     */
+    public function test(string $id, array $to, array $options = []): array
+    {
+        $rows = Page::read($this->client->request('POST', self::path($id) . '/test', ['to' => $to], $options))['data'];
+
+        return array_values(array_map(static fn (array $row): string => Page::id($row), $rows));
+    }
+
+    /**
      * Stops a broadcast that waits or is in a send.
      *
      * @param array<string, mixed> $options

@@ -30,6 +30,26 @@ final class Contacts
     }
 
     /**
+     * Adds 1 to 1,000 contacts. A known email is not changed.
+     *
+     * @param list<array<string, mixed>> $contacts
+     * @param array<string, mixed>       $options
+     *
+     * @return array<string, mixed> The keys created, existing and invalid.
+     *
+     * @throws RobaseException
+     */
+    public function import(array $contacts, ?string $segmentId = null, array $options = []): array
+    {
+        $body = ['contacts' => $contacts];
+        if ($segmentId !== null && $segmentId !== '') {
+            $body['segment_id'] = $segmentId;
+        }
+
+        return $this->client->request('POST', '/v1/contacts/import', $body, $options);
+    }
+
+    /**
      * Lists contacts, newest first.
      *
      * @param array<string, mixed> $options

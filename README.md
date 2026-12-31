@@ -242,6 +242,7 @@ A send uses the published content. Publish again after a change.
 | `$client->segments->delete($id)` | `DELETE /v1/segments/{id}` |
 | `$client->segments->contacts($id, $limit, $after)` | `GET /v1/segments/{id}/contacts` |
 | `$client->contacts->create($params)` | `POST /v1/contacts` |
+| `$client->contacts->import($contacts, $segmentId)` | `POST /v1/contacts/import` |
 | `$client->contacts->list($limit, $after)` | `GET /v1/contacts` |
 | `$client->contacts->get($idOrEmail)` | `GET /v1/contacts/{id}` |
 | `$client->contacts->update($idOrEmail, $params)` | `PATCH /v1/contacts/{id}` |
@@ -253,6 +254,7 @@ A send uses the published content. Publish again after a change.
 | `$client->broadcasts->list($limit, $after)` | `GET /v1/broadcasts` |
 | `$client->broadcasts->get($id)` | `GET /v1/broadcasts/{id}` |
 | `$client->broadcasts->update($id, $params)` | `PATCH /v1/broadcasts/{id}` |
+| `$client->broadcasts->test($id, $to)` | `POST /v1/broadcasts/{id}/test` |
 | `$client->broadcasts->send($id, $at)` | `POST /v1/broadcasts/{id}/send` |
 | `$client->broadcasts->cancel($id)` | `POST /v1/broadcasts/{id}/cancel` |
 | `$client->broadcasts->duplicate($id)` | `POST /v1/broadcasts/{id}/duplicate` |

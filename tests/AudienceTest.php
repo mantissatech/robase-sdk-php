@@ -142,4 +142,27 @@ final class AudienceTest extends TestCase
             'GET /broadcasts?limit=3',
         ], self::calls($transport));
     }
+
+    public function testImportAndTestSend(): void
+    {
+        [$client, $transport] = $this->client(
+            ['object' => 'contact_import', 'created' => 1, 'existing' => 0, 'invalid' => [], 'data' => [['id' => 'em_1']]],
+            3,
+        );
+
+        $out = $client->contacts->import([['email' => 'ada@example.com']], 'seg_1');
+        self::assertSame(1, $out['created']);
+        self::assertSame(
+            ['contacts' => [['email' => 'ada@example.com']], 'segment_id' => 'seg_1'],
+            json_decode((string) $transport->requests[0]['body'], true),
+        );
+        $client->contacts->import([['email' => 'bob@example.com']]);
+        self::assertStringNotContainsString('segment_id', (string) $transport->requests[1]['body']);
+        self::assertSame(['em_1'], $client->broadcasts->test('brd_1', ['me@example.com']));
+        self::assertSame(['to' => ['me@example.com']], json_decode((string) $transport->requests[2]['body'], true));
+        self::assertSame(
+            ['POST /contacts/import', 'POST /contacts/import', 'POST /broadcasts/brd_1/test'],
+            self::calls($transport),
+        );
+    }
 }

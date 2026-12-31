@@ -64,6 +64,7 @@ the network.
 | Method | Endpoint |
 |---|---|
 | `$robase->otp->send($phoneNumber, $codeLength, $ttlSeconds, $metadata, $options, $code)` | `POST /v1/otp/send` |
+| `$robase->otp->sendEmail($email, $codeLength, $ttlSeconds, $metadata, $options, $code, $language)` | `POST /v1/otp/send` |
 | `$robase->otp->verify($otpId, $code, $options)` | `POST /v1/otp/verify` |
 | `$robase->otp->get($id, $options)` | `GET /v1/otp/{id}` |
 
@@ -75,6 +76,13 @@ $sent = $robase->otp->send(
     metadata: ['user_id' => 'u_123'],
     code: '908172',                 // optional, 4 to 8 digits; omit to generate
 );
+```
+
+Send the code by email in place of SMS:
+
+```php
+$mailed = $robase->otp->sendEmail('user@example.com');
+$robase->otp->verify($mailed->id, '123456');
 ```
 
 A wrong-but-not-yet-exhausted code is **not** an exception — `verify` returns

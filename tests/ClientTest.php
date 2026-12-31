@@ -170,6 +170,21 @@ final class ClientTest extends TestCase
         }
     }
 
+    public function testDoesNotRetryALongRetryAfter(): void
+    {
+        [$client, $transport] = $this->client([
+            StubTransport::json(['error' => ['type' => 'rate_limited', 'message' => 'slow']], 429, ['retry-after' => '30']),
+            StubTransport::json(['id' => 'otp_1']),
+        ], maxRetries: 2);
+
+        try {
+            $client->otp->send('+2348012345678');
+            self::fail('expected RateLimitException');
+        } catch (RateLimitException $error) {
+            self::assertSame(1, $transport->count());
+        }
+    }
+
     public function testRetriesA429ThenSucceeds(): void
     {
         [$client, $transport] = $this->client([

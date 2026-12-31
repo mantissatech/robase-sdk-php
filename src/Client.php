@@ -196,7 +196,10 @@ final class Client
             }
 
             $error = self::errorFor($response);
-            if ($attempt < $budget && self::isRetryable($response->status)) {
+            // A longer wait is the caller's choice.
+            $retryAfter = $error->getRetryAfter();
+            $waitTooLong = $retryAfter !== null && $retryAfter * 1000 > self::MAX_RETRY_BACKOFF_MS;
+            if ($attempt < $budget && self::isRetryable($response->status) && ! $waitTooLong) {
                 self::sleepMs(self::backoffMs($attempt, $error->getRetryAfter()));
 
                 continue;

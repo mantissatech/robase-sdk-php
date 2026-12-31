@@ -52,6 +52,26 @@ final class ResourcesTest extends TestCase
         self::assertSame('2026-07-22T10:10:00+00:00', $sent->expiresAt?->format('c'));
     }
 
+    public function testOtpSendEmailPostsTheAddress(): void
+    {
+        [$client, $transport] = $this->client([StubTransport::json([
+            'id' => '7f3a1c9e-0000-4000-8000-000000000002',
+            'email' => 'user@example.com',
+            'channel' => 'email',
+            'email_id' => 'e1',
+            'credit_cost' => 0,
+            'status' => 'sent',
+            'code_length' => 6,
+        ])]);
+        $sent = $client->otp->sendEmail('user@example.com', language: 'fr');
+
+        self::assertSame(['email' => 'user@example.com', 'language' => 'fr'], $transport->decodedBody());
+        self::assertSame('user@example.com', $sent->email);
+        self::assertSame('email', $sent->channel);
+        self::assertSame('e1', $sent->emailId);
+        self::assertSame('', $sent->phoneNumber);
+    }
+
     public function testOtpSendOmitsUnsetOptionalsSoServerDefaultsApply(): void
     {
         [$client, $transport] = $this->client([StubTransport::json([])]);

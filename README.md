@@ -64,6 +64,7 @@ the network.
 | Method | Endpoint |
 |---|---|
 | `$robase->otp->send($phoneNumber, $codeLength, $ttlSeconds, $metadata, $options, $code)` | `POST /v1/otp/send` |
+| `$robase->otp->sendEmail($email, $codeLength, $ttlSeconds, $metadata, $options, $code, $language)` | `POST /v1/otp/send` |
 | `$robase->otp->verify($otpId, $code, $options)` | `POST /v1/otp/verify` |
 | `$robase->otp->get($id, $options)` | `GET /v1/otp/{id}` |
 
@@ -75,6 +76,13 @@ $sent = $robase->otp->send(
     metadata: ['user_id' => 'u_123'],
     code: '908172',                 // optional, 4 to 8 digits; omit to generate
 );
+```
+
+Send the code by email in place of SMS:
+
+```php
+$mailed = $robase->otp->sendEmail('user@example.com');
+$robase->otp->verify($mailed->id, '123456');
 ```
 
 A wrong-but-not-yet-exhausted code is **not** an exception — `verify` returns
@@ -138,6 +146,152 @@ $client->otp->send('+2348012345678', senderId: 'MAVIPAY');
 
 A name that is not approved for the country throws a `SenderIdException` with
 type `sender_id_not_approved`. Nothing is charged.
+
+### Email
+
+| Method | Endpoint |
+|---|---|
+| `$client->emails->send($params)` | `POST /v1/emails` |
+| `$client->emails->sendBatch($emails)` | `POST /v1/emails/batch` |
+| `$client->emails->get($id)` | `GET /v1/emails/{id}` |
+| `$client->emails->reschedule($id, $at)` | `PATCH /v1/emails/{id}` |
+| `$client->emails->cancel($id)` | `POST /v1/emails/{id}/cancel` |
+| `$client->emails->list($limit, $after)` | `GET /v1/emails` |
+| `$client->domains->create($name)` | `POST /v1/domains` |
+| `$client->domains->list()` | `GET /v1/domains` |
+| `$client->domains->get($id)` | `GET /v1/domains/{id}` |
+| `$client->domains->verify($id)` | `POST /v1/domains/{id}/verify` |
+| `$client->domains->remove($id)` | `DELETE /v1/domains/{id}` |
+
+Add a domain, put its DNS records at your DNS host, then verify it. A key
+needs the `email:send` scope to send.
+
+```php
+$domain = $client->domains->create('mail.acme.com');
+// $domain->records has the DNS records to add.
+$client->domains->verify($domain->id);
+
+$id = $client->emails->send([
+    'from' => 'Acme <hello@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'subject' => 'Your receipt',
+    'html' => '<p>Thank you for your order.</p>',
+]);
+
+$email = $client->emails->get($id);
+// $email->lastEvent is queued, sent, delivered, bounced, ...
+```
+
+A batch has 1 to 100 emails. Each email is checked before one is sent.
+
+Send a file as base64, or send at a later time:
+
+```php
+$client->emails->send([
+    'from' => 'Acme <orders@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'subject' => 'Your receipt',
+    'html' => '<p>Thank you.</p>',
+    'attachments' => [['filename' => 'receipt.pdf', 'content' => base64_encode($pdf)]],
+]);
+
+$id = $client->emails->send([
+    'from' => 'Acme <billing@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'subject' => 'Your invoice is due tomorrow',
+    'text' => 'Pay invoice 1042.',
+    'scheduled_at' => '2027-01-15T09:00:00Z',
+]);
+$client->emails->cancel($id); // refunds the credits
+```
+
+An email takes 20 files and 10 MB at most. A scheduled email takes no
+attachments.
+
+### Templates
+
+| Method | Endpoint |
+|---|---|
+| `$client->templates->create($params)` | `POST /v1/templates` |
+| `$client->templates->list($limit, $after)` | `GET /v1/templates` |
+| `$client->templates->get($id)` | `GET /v1/templates/{id}` |
+| `$client->templates->update($id, $params)` | `PATCH /v1/templates/{id}` |
+| `$client->templates->publish($id)` | `POST /v1/templates/{id}/publish` |
+| `$client->templates->duplicate($id)` | `POST /v1/templates/{id}/duplicate` |
+| `$client->templates->delete($id)` | `DELETE /v1/templates/{id}` |
+
+```php
+$id = $client->templates->create([
+    'name' => 'Receipt',
+    'alias' => 'receipt',
+    'subject' => 'Your receipt for order {{{ORDER}}}',
+    'html' => '<p>Thank you for order {{{ORDER}}}.</p>',
+    'variables' => [['key' => 'ORDER', 'type' => 'string']],
+]);
+$client->templates->publish($id);
+
+$client->emails->send([
+    'from' => 'Acme <billing@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'template' => ['id' => 'receipt', 'variables' => ['ORDER' => 'A-1042']],
+]);
+```
+
+A send uses the published content. Publish again after a change.
+
+### Contacts, segments and broadcasts
+
+| Method | Endpoint |
+|---|---|
+| `$client->segments->create($name)` | `POST /v1/segments` |
+| `$client->segments->list($limit, $after)` | `GET /v1/segments` |
+| `$client->segments->get($id)` | `GET /v1/segments/{id}` |
+| `$client->segments->rename($id, $name)` | `PATCH /v1/segments/{id}` |
+| `$client->segments->delete($id)` | `DELETE /v1/segments/{id}` |
+| `$client->segments->contacts($id, $limit, $after)` | `GET /v1/segments/{id}/contacts` |
+| `$client->contacts->create($params)` | `POST /v1/contacts` |
+| `$client->contacts->import($contacts, $segmentId)` | `POST /v1/contacts/import` |
+| `$client->contacts->list($limit, $after)` | `GET /v1/contacts` |
+| `$client->contacts->get($idOrEmail)` | `GET /v1/contacts/{id}` |
+| `$client->contacts->update($idOrEmail, $params)` | `PATCH /v1/contacts/{id}` |
+| `$client->contacts->delete($idOrEmail)` | `DELETE /v1/contacts/{id}` |
+| `$client->contacts->segments($idOrEmail)` | `GET /v1/contacts/{id}/segments` |
+| `$client->contacts->addToSegment($idOrEmail, $segmentId)` | `POST /v1/contacts/{id}/segments/{segment_id}` |
+| `$client->contacts->removeFromSegment($idOrEmail, $segmentId)` | `DELETE /v1/contacts/{id}/segments/{segment_id}` |
+| `$client->broadcasts->create($params)` | `POST /v1/broadcasts` |
+| `$client->broadcasts->list($limit, $after)` | `GET /v1/broadcasts` |
+| `$client->broadcasts->get($id)` | `GET /v1/broadcasts/{id}` |
+| `$client->broadcasts->update($id, $params)` | `PATCH /v1/broadcasts/{id}` |
+| `$client->broadcasts->test($id, $to)` | `POST /v1/broadcasts/{id}/test` |
+| `$client->broadcasts->send($id, $at)` | `POST /v1/broadcasts/{id}/send` |
+| `$client->broadcasts->cancel($id)` | `POST /v1/broadcasts/{id}/cancel` |
+| `$client->broadcasts->duplicate($id)` | `POST /v1/broadcasts/{id}/duplicate` |
+| `$client->broadcasts->delete($id)` | `DELETE /v1/broadcasts/{id}` |
+
+```php
+$segmentId = $client->segments->create('Newsletter');
+$client->contacts->create([
+    'email' => 'ada@example.com',
+    'first_name' => 'Ada',
+    'segments' => [['id' => $segmentId]],
+]);
+
+$id = $client->broadcasts->create([
+    'segment_id' => $segmentId,
+    'from' => 'Acme <news@mail.acme.com>',
+    'subject' => 'Hi {{{contact.first_name|there}}}',
+    'html' => '<p>News of the month.</p>',
+]);
+$client->broadcasts->send($id); // or a DateTimeInterface to send later
+
+$broadcast = $client->broadcasts->get($id);
+$broadcast['status']; // 'queued', 'sending', 'sent' or 'failed'
+```
+
+A broadcast sends one email to each subscribed contact of the segment. Each
+email has an unsubscribe link. A second `contacts->create` with the same email
+is refused, so an import cannot subscribe a person again. These methods return
+arrays as the API gives them.
 
 ### Sandbox
 

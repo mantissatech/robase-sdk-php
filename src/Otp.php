@@ -70,6 +70,55 @@ final class Otp
     }
 
     /**
+     * Generates a code and delivers it to an email address.
+     *
+     * Use this in place of {@see send()} when the user has an address and
+     * no phone number. Verify the code with {@see verify()} as usual.
+     *
+     * @param string                    $email      One plain address, e.g. "user@example.com".
+     * @param int|null                  $codeLength Digits in the code, 4–8. Server default is 6.
+     * @param int|null                  $ttlSeconds Validity window, up to 3600. Server default is 600.
+     * @param array<string, mixed>|null $metadata   Arbitrary data stored with the OTP.
+     * @param array<string, mixed>      $options    Per-call overrides; see {@see Client::request()}.
+     * @param string|null               $code       Optional 4 to 8 digit code. Null lets Robase generate one.
+     * @param string|null               $language   Language of the email, e.g. "en" or "fr".
+     *
+     * @throws RobaseException
+     */
+    public function sendEmail(
+        string $email,
+        ?int $codeLength = null,
+        ?int $ttlSeconds = null,
+        ?array $metadata = null,
+        array $options = [],
+        ?string $code = null,
+        ?string $language = null,
+    ): SendOtpResult {
+        if ($email === '') {
+            throw new ValidationException('validation_error', 'email is required');
+        }
+
+        $body = ['email' => $email];
+        if ($codeLength !== null) {
+            $body['code_length'] = $codeLength;
+        }
+        if ($ttlSeconds !== null) {
+            $body['ttl_seconds'] = $ttlSeconds;
+        }
+        if ($metadata !== null) {
+            $body['metadata'] = $metadata;
+        }
+        if ($code !== null) {
+            $body['code'] = $code;
+        }
+        if ($language !== null && $language !== '') {
+            $body['language'] = $language;
+        }
+
+        return SendOtpResult::fromArray($this->client->request('POST', '/v1/otp/send', $body, $options));
+    }
+
+    /**
      * Verifies a code against a previously sent OTP, using a constant-time
      * comparison server-side.
      *

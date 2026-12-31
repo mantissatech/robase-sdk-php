@@ -30,6 +30,12 @@ final class SendOtpResult
         public readonly ?string $sandboxCode = null,
         /** The sender name on the first attempt. Null on a WhatsApp code. */
         public readonly ?string $senderId = null,
+        /** The address of an email code. Then phoneNumber is empty. */
+        public readonly ?string $email = null,
+        /** "email" for an email code. */
+        public readonly ?string $channel = null,
+        /** The email record of an email code. Null with a test key. */
+        public readonly ?string $emailId = null,
     ) {
     }
 
@@ -47,6 +53,9 @@ final class SendOtpResult
             createdAt: Hydrate::dateTime($data, 'created_at'),
             sandboxCode: Hydrate::nullableString(Hydrate::map($data, 'sandbox') ?? [], 'code'),
             senderId: Hydrate::nullableString($data, 'sender_id'),
+            email: Hydrate::nullableString($data, 'email'),
+            channel: Hydrate::nullableString($data, 'channel'),
+            emailId: Hydrate::nullableString($data, 'email_id'),
         );
     }
 }

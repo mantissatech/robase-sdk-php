@@ -49,6 +49,10 @@ final class Client
     /** The /v1/sender-ids endpoint. */
     public readonly SenderIds $senderIds;
 
+    public readonly Emails $emails;
+
+    public readonly Domains $domains;
+
     /** The /v1/sandbox endpoints. Test keys only. */
     public readonly Sandbox $sandbox;
 
@@ -102,6 +106,8 @@ final class Client
         $this->otp = new Otp($this);
         $this->sms = new Sms($this);
         $this->senderIds = new SenderIds($this);
+        $this->emails = new Emails($this);
+        $this->domains = new Domains($this);
         $this->sandbox = new Sandbox($this);
         $this->requests = new Requests($this);
         $this->events = new Events($this);
@@ -141,8 +147,8 @@ final class Client
     /**
      * Issues an API call and returns the decoded body.
      *
-     * @param 'GET'|'POST'              $method
-     * @param array<string, mixed>|null $body
+     * @param 'GET'|'POST'|'DELETE'     $method
+     * @param array<int|string, mixed>|null $body
      * @param array<string, mixed>      $options Supported keys: idempotency_key (string),
      *                                           headers (array<string,string>), max_retries (int).
      *

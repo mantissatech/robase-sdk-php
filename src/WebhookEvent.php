@@ -20,4 +20,10 @@ enum WebhookEvent: string
     case CreditLow = 'credit_balance.low';
     case CreditExhausted = 'credit_balance.exhausted';
     case CreditToppedUp = 'credit_balance.topped_up';
+
+    case EmailSent = 'email.sent';
+    case EmailDelivered = 'email.delivered';
+    case EmailBounced = 'email.bounced';
+    case EmailComplained = 'email.complained';
+    case EmailFailed = 'email.failed';
 }

@@ -139,6 +139,42 @@ $client->otp->send('+2348012345678', senderId: 'MAVIPAY');
 A name that is not approved for the country throws a `SenderIdException` with
 type `sender_id_not_approved`. Nothing is charged.
 
+### Email
+
+| Method | Endpoint |
+|---|---|
+| `$client->emails->send($params)` | `POST /v1/emails` |
+| `$client->emails->sendBatch($emails)` | `POST /v1/emails/batch` |
+| `$client->emails->get($id)` | `GET /v1/emails/{id}` |
+| `$client->emails->list($limit, $after)` | `GET /v1/emails` |
+| `$client->domains->create($name)` | `POST /v1/domains` |
+| `$client->domains->list()` | `GET /v1/domains` |
+| `$client->domains->get($id)` | `GET /v1/domains/{id}` |
+| `$client->domains->verify($id)` | `POST /v1/domains/{id}/verify` |
+| `$client->domains->remove($id)` | `DELETE /v1/domains/{id}` |
+
+Add a domain, put its DNS records at your DNS host, then verify it. A key
+needs the `email:send` scope to send.
+
+```php
+$domain = $client->domains->create('mail.acme.com');
+// $domain->records has the DNS records to add.
+$client->domains->verify($domain->id);
+
+$id = $client->emails->send([
+    'from' => 'Acme <hello@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'subject' => 'Your receipt',
+    'html' => '<p>Thank you for your order.</p>',
+]);
+
+$email = $client->emails->get($id);
+// $email->lastEvent is queued, sent, delivered, bounced, ...
+```
+
+A batch has 1 to 100 emails. Each email is checked before one is sent.
+Attachments, scheduled sends and templates are not supported yet.
+
 ### Sandbox
 
 A test key starts with `robe_test_`. With a test key, no message reaches a phone

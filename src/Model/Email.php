@@ -14,8 +14,8 @@ final class Email
      * @param list<string>          $cc
      * @param list<string>          $bcc
      * @param list<string>          $replyTo
-     * @param string                $lastEvent queued, sent, delivered, delivery_delayed, bounced,
-     *                                         complained, failed, suppressed or canceled.
+     * @param string                $lastEvent scheduled, queued, sent, delivered, delivery_delayed,
+     *                                         bounced, complained, failed, suppressed or canceled.
      * @param array<string, string> $headers
      */
     public function __construct(
@@ -31,6 +31,7 @@ final class Email
         public readonly string $lastEvent,
         public readonly ?DateTimeImmutable $createdAt,
         public readonly array $headers = [],
+        public readonly ?DateTimeImmutable $scheduledAt = null,
     ) {
     }
 
@@ -57,6 +58,7 @@ final class Email
             lastEvent: Hydrate::string($data, 'last_event'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
             headers: $headers,
+            scheduledAt: Hydrate::dateTime($data, 'scheduled_at'),
         );
     }
 

@@ -146,6 +146,8 @@ type `sender_id_not_approved`. Nothing is charged.
 | `$client->emails->send($params)` | `POST /v1/emails` |
 | `$client->emails->sendBatch($emails)` | `POST /v1/emails/batch` |
 | `$client->emails->get($id)` | `GET /v1/emails/{id}` |
+| `$client->emails->reschedule($id, $at)` | `PATCH /v1/emails/{id}` |
+| `$client->emails->cancel($id)` | `POST /v1/emails/{id}/cancel` |
 | `$client->emails->list($limit, $after)` | `GET /v1/emails` |
 | `$client->domains->create($name)` | `POST /v1/domains` |
 | `$client->domains->list()` | `GET /v1/domains` |
@@ -173,7 +175,30 @@ $email = $client->emails->get($id);
 ```
 
 A batch has 1 to 100 emails. Each email is checked before one is sent.
-Attachments, scheduled sends and templates are not supported yet.
+
+Send a file as base64, or send at a later time:
+
+```php
+$client->emails->send([
+    'from' => 'Acme <orders@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'subject' => 'Your receipt',
+    'html' => '<p>Thank you.</p>',
+    'attachments' => [['filename' => 'receipt.pdf', 'content' => base64_encode($pdf)]],
+]);
+
+$id = $client->emails->send([
+    'from' => 'Acme <billing@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'subject' => 'Your invoice is due tomorrow',
+    'text' => 'Pay invoice 1042.',
+    'scheduled_at' => '2027-01-15T09:00:00Z',
+]);
+$client->emails->cancel($id); // refunds the credits
+```
+
+An email takes 20 files and 10 MB at most. A scheduled email takes no
+attachments. Templates are not supported yet.
 
 ### Sandbox
 

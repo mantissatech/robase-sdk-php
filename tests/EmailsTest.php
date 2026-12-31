@@ -45,6 +45,42 @@ final class EmailsTest extends TestCase
         self::assertStringContainsString('"subject":"Your receipt"', (string) $transport->requests[0]['body']);
     }
 
+    public function testSendsAFileAndASchedule(): void
+    {
+        [$client, $transport] = $this->client([
+            StubTransport::json(['id' => 'em_1']),
+            StubTransport::json(['id' => 'em_2']),
+        ]);
+
+        $client->emails->send(self::EMAIL + [
+            'attachments' => [['filename' => 'receipt.pdf', 'content' => base64_encode('pdf')]],
+        ]);
+        $client->emails->send(self::EMAIL + ['scheduled_at' => '2027-01-15T09:00:00Z']);
+
+        self::assertStringContainsString('"content":"cGRm"', (string) $transport->requests[0]['body']);
+        self::assertStringContainsString(
+            '"scheduled_at":"2027-01-15T09:00:00Z"',
+            (string) $transport->requests[1]['body'],
+        );
+    }
+
+    public function testMovesAndCancelsAScheduledEmail(): void
+    {
+        [$client, $transport] = $this->client([
+            StubTransport::json(['object' => 'email', 'id' => 'em_1']),
+            StubTransport::json(['object' => 'email', 'id' => 'em_1']),
+        ]);
+
+        $client->emails->reschedule('em_1', new \DateTimeImmutable('2027-01-16T09:00:00+00:00'));
+        $client->emails->cancel('em_1');
+
+        self::assertSame('PATCH', $transport->requests[0]['method']);
+        self::assertSame('https://api.test.local/v1/emails/em_1', $transport->requests[0]['url']);
+        self::assertStringContainsString('2027-01-16T09:00:00+00:00', (string) $transport->requests[0]['body']);
+        self::assertSame('POST', $transport->requests[1]['method']);
+        self::assertSame('https://api.test.local/v1/emails/em_1/cancel', $transport->requests[1]['url']);
+    }
+
     public function testSendsABatchAsAList(): void
     {
         [$client, $transport] = $this->client([

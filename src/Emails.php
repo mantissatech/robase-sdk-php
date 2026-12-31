@@ -21,7 +21,8 @@ final class Emails
      * Sends one email.
      *
      * @param array<string, mixed> $params  from, to, subject, and html or text. Optional: cc, bcc,
-     *                                      reply_to, headers, tags.
+     *                                      reply_to, headers, tags, attachments (filename and
+     *                                      base64 content), scheduled_at (ISO 8601).
      * @param array<string, mixed> $options Per-call overrides; see {@see Client::request()}.
      *
      * @return string The email ID.
@@ -78,6 +79,31 @@ final class Emails
         return Email::fromArray(
             $this->client->request('GET', '/v1/emails/' . rawurlencode($id), null, $options),
         );
+    }
+
+    /**
+     * Moves a scheduled email to a new time.
+     *
+     * @param array<string, mixed> $options
+     *
+     * @throws RobaseException
+     */
+    public function reschedule(string $id, \DateTimeInterface $at, array $options = []): void
+    {
+        $body = ['scheduled_at' => $at->format(\DateTimeInterface::ATOM)];
+        $this->client->request('PATCH', '/v1/emails/' . rawurlencode($id), $body, $options);
+    }
+
+    /**
+     * Stops a scheduled email. The credits are refunded.
+     *
+     * @param array<string, mixed> $options
+     *
+     * @throws RobaseException
+     */
+    public function cancel(string $id, array $options = []): void
+    {
+        $this->client->request('POST', '/v1/emails/' . rawurlencode($id) . '/cancel', null, $options);
     }
 
     /**

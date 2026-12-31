@@ -198,7 +198,90 @@ $client->emails->cancel($id); // refunds the credits
 ```
 
 An email takes 20 files and 10 MB at most. A scheduled email takes no
-attachments. Templates are not supported yet.
+attachments.
+
+### Templates
+
+| Method | Endpoint |
+|---|---|
+| `$client->templates->create($params)` | `POST /v1/templates` |
+| `$client->templates->list($limit, $after)` | `GET /v1/templates` |
+| `$client->templates->get($id)` | `GET /v1/templates/{id}` |
+| `$client->templates->update($id, $params)` | `PATCH /v1/templates/{id}` |
+| `$client->templates->publish($id)` | `POST /v1/templates/{id}/publish` |
+| `$client->templates->duplicate($id)` | `POST /v1/templates/{id}/duplicate` |
+| `$client->templates->delete($id)` | `DELETE /v1/templates/{id}` |
+
+```php
+$id = $client->templates->create([
+    'name' => 'Receipt',
+    'alias' => 'receipt',
+    'subject' => 'Your receipt for order {{{ORDER}}}',
+    'html' => '<p>Thank you for order {{{ORDER}}}.</p>',
+    'variables' => [['key' => 'ORDER', 'type' => 'string']],
+]);
+$client->templates->publish($id);
+
+$client->emails->send([
+    'from' => 'Acme <billing@mail.acme.com>',
+    'to' => 'ada@example.com',
+    'template' => ['id' => 'receipt', 'variables' => ['ORDER' => 'A-1042']],
+]);
+```
+
+A send uses the published content. Publish again after a change.
+
+### Contacts, segments and broadcasts
+
+| Method | Endpoint |
+|---|---|
+| `$client->segments->create($name)` | `POST /v1/segments` |
+| `$client->segments->list($limit, $after)` | `GET /v1/segments` |
+| `$client->segments->get($id)` | `GET /v1/segments/{id}` |
+| `$client->segments->rename($id, $name)` | `PATCH /v1/segments/{id}` |
+| `$client->segments->delete($id)` | `DELETE /v1/segments/{id}` |
+| `$client->segments->contacts($id, $limit, $after)` | `GET /v1/segments/{id}/contacts` |
+| `$client->contacts->create($params)` | `POST /v1/contacts` |
+| `$client->contacts->list($limit, $after)` | `GET /v1/contacts` |
+| `$client->contacts->get($idOrEmail)` | `GET /v1/contacts/{id}` |
+| `$client->contacts->update($idOrEmail, $params)` | `PATCH /v1/contacts/{id}` |
+| `$client->contacts->delete($idOrEmail)` | `DELETE /v1/contacts/{id}` |
+| `$client->contacts->segments($idOrEmail)` | `GET /v1/contacts/{id}/segments` |
+| `$client->contacts->addToSegment($idOrEmail, $segmentId)` | `POST /v1/contacts/{id}/segments/{segment_id}` |
+| `$client->contacts->removeFromSegment($idOrEmail, $segmentId)` | `DELETE /v1/contacts/{id}/segments/{segment_id}` |
+| `$client->broadcasts->create($params)` | `POST /v1/broadcasts` |
+| `$client->broadcasts->list($limit, $after)` | `GET /v1/broadcasts` |
+| `$client->broadcasts->get($id)` | `GET /v1/broadcasts/{id}` |
+| `$client->broadcasts->update($id, $params)` | `PATCH /v1/broadcasts/{id}` |
+| `$client->broadcasts->send($id, $at)` | `POST /v1/broadcasts/{id}/send` |
+| `$client->broadcasts->cancel($id)` | `POST /v1/broadcasts/{id}/cancel` |
+| `$client->broadcasts->duplicate($id)` | `POST /v1/broadcasts/{id}/duplicate` |
+| `$client->broadcasts->delete($id)` | `DELETE /v1/broadcasts/{id}` |
+
+```php
+$segmentId = $client->segments->create('Newsletter');
+$client->contacts->create([
+    'email' => 'ada@example.com',
+    'first_name' => 'Ada',
+    'segments' => [['id' => $segmentId]],
+]);
+
+$id = $client->broadcasts->create([
+    'segment_id' => $segmentId,
+    'from' => 'Acme <news@mail.acme.com>',
+    'subject' => 'Hi {{{contact.first_name|there}}}',
+    'html' => '<p>News of the month.</p>',
+]);
+$client->broadcasts->send($id); // or a DateTimeInterface to send later
+
+$broadcast = $client->broadcasts->get($id);
+$broadcast['status']; // 'queued', 'sending', 'sent' or 'failed'
+```
+
+A broadcast sends one email to each subscribed contact of the segment. Each
+email has an unsubscribe link. A second `contacts->create` with the same email
+is refused, so an import cannot subscribe a person again. These methods return
+arrays as the API gives them.
 
 ### Sandbox
 

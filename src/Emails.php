@@ -22,7 +22,8 @@ final class Emails
      *
      * @param array<string, mixed> $params  from, to, subject, and html or text. Optional: cc, bcc,
      *                                      reply_to, headers, tags, attachments (filename and
-     *                                      base64 content), scheduled_at (ISO 8601).
+     *                                      base64 content), scheduled_at (ISO 8601). Or to and
+     *                                      template (id and variables) in place of the content.
      * @param array<string, mixed> $options Per-call overrides; see {@see Client::request()}.
      *
      * @return string The email ID.
@@ -137,7 +138,9 @@ final class Emails
     /** @param array<string, mixed> $params */
     private static function check(array $params): void
     {
-        foreach (['from', 'to', 'subject'] as $field) {
+        // A template gives the sender and the subject.
+        $needed = isset($params['template']) ? ['to'] : ['from', 'to', 'subject'];
+        foreach ($needed as $field) {
             if (($params[$field] ?? '') === '' || ($params[$field] ?? []) === []) {
                 throw new ValidationException('validation_error', $field . ' is required');
             }

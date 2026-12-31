@@ -230,6 +230,88 @@ final class ResourcesTest extends TestCase
         self::assertSame(0, $transport->count());
     }
 
+    public function testSmsSendMarketingSendsTheTypeAndCampaign(): void
+    {
+        [$client, $transport] = $this->client([
+            StubTransport::json([
+                'id' => 'msg_2',
+                'phone_number' => '+2348012345678',
+                'country_code' => 'NG',
+                'credit_cost' => 2,
+                'status' => 'scheduled',
+                'class' => 'promotional',
+                'campaign_id' => 'cmp_1',
+                'send_at' => '2026-12-25T07:00:00Z',
+                'created_at' => '2026-12-24T21:00:00Z',
+            ]),
+        ]);
+
+        $msg = $client->sms->send(
+            '+2348012345678',
+            'Merry Christmas from Mavi School.',
+            type: Sms::TYPE_MARKETING,
+            campaign: 'christmas-2026',
+        );
+
+        $sent = json_decode((string) $transport->requests[0]['body'], true);
+        self::assertSame('marketing', $sent['type']);
+        self::assertSame('christmas-2026', $sent['campaign']);
+        self::assertSame(MessageStatus::Scheduled, $msg->status);
+        self::assertSame('cmp_1', $msg->campaignId);
+        self::assertNotNull($msg->sendAt);
+    }
+
+    public function testSmsSendBatchAndGetBatch(): void
+    {
+        [$client, $transport] = $this->client([
+            StubTransport::json(
+                ['batch_id' => 'b1', 'status' => 'processing', 'total' => 2, 'created_at' => '2026-12-24T10:00:00Z'],
+                202,
+            ),
+            StubTransport::json([
+                'batch_id' => 'b1',
+                'status' => 'completed',
+                'total' => 2,
+                'accepted' => 1,
+                'failed' => 1,
+                'pending' => 0,
+                'created_at' => '2026-12-24T10:00:00Z',
+                'results' => [
+                    ['phone_number' => '+2348012345678', 'status' => 'accepted', 'id' => 'msg_1'],
+                    ['phone_number' => '+2348012345679', 'status' => 'failed', 'error_type' => 'invalid_phone'],
+                ],
+            ]),
+        ]);
+
+        $accepted = $client->sms->sendBatch(['+2348012345678', '+2348012345679'], 'Your order has shipped.');
+        $batch = $client->sms->getBatch($accepted->batchId);
+
+        $sent = json_decode((string) $transport->requests[0]['body'], true);
+        self::assertSame(['+2348012345678', '+2348012345679'], $sent['phone_numbers']);
+        self::assertArrayNotHasKey('phone_number', $sent);
+        self::assertSame('b1', $accepted->batchId);
+        self::assertSame('https://api.test.local/v1/sms/batches/b1', $transport->requests[1]['url']);
+        self::assertSame(1, $batch->accepted);
+        self::assertSame('invalid_phone', $batch->results[1]->errorType);
+    }
+
+    public function testSmsSendBatchValidatesLocally(): void
+    {
+        [$client, $transport] = $this->client([StubTransport::json([])]);
+
+        $rejected = 0;
+        foreach ([[[], 'hi'], [['+2348012345678'], '']] as [$phones, $message]) {
+            try {
+                $client->sms->sendBatch($phones, $message);
+            } catch (ValidationException) {
+                $rejected++;
+            }
+        }
+
+        self::assertSame(2, $rejected);
+        self::assertSame(0, $transport->count());
+    }
+
     public function testSmsGetReturnsTheMessageWithMetadata(): void
     {
         [$client] = $this->client([

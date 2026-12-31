@@ -11,4 +11,6 @@ enum MessageStatus: string
     case Sent = 'sent';
     case Delivered = 'delivered';
     case Failed = 'failed';
+    /** A marketing SMS that waits for sending hours. */
+    case Scheduled = 'scheduled';
 }

@@ -15,11 +15,19 @@ final class SendSmsResult
         public readonly string $phoneNumber,
         public readonly string $countryCode,
         public readonly int $creditCost,
-        /** Always pending here; it transitions asynchronously. */
+        /** Pending, or scheduled for a marketing SMS outside sending hours. */
         public readonly MessageStatus $status,
         public readonly ?DateTimeImmutable $createdAt,
         /** The sender name on the first attempt. */
         public readonly ?string $senderId = null,
+        /** "promotional" on a marketing SMS. */
+        public readonly ?string $class = null,
+        /** The campaign a marketing SMS joined. */
+        public readonly ?string $campaignId = null,
+        /** True when Robase sent marketing text as a campaign. */
+        public readonly bool $redirected = false,
+        /** Set with the status scheduled. */
+        public readonly ?DateTimeImmutable $sendAt = null,
     ) {
     }
 
@@ -34,6 +42,10 @@ final class SendSmsResult
             status: Hydrate::messageStatus($data, 'status'),
             createdAt: Hydrate::dateTime($data, 'created_at'),
             senderId: Hydrate::nullableString($data, 'sender_id'),
+            class: Hydrate::nullableString($data, 'class'),
+            campaignId: Hydrate::nullableString($data, 'campaign_id'),
+            redirected: Hydrate::bool($data, 'redirected'),
+            sendAt: Hydrate::dateTime($data, 'send_at'),
         );
     }
 }
